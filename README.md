@@ -4,8 +4,10 @@
 calculation on the platform — marketplace sales, launch-a-store sales, and
 donor-covers fundraiser donations.
 
-> Replaces three drifted copies: `apps/api/src/lib/fees.ts`,
-> `ptd-storefront/lib/fees.ts`, and `ptd-storefront/lib/campaigns/fees.ts`.
+> Replaces the drifted in-repo copies across the platform:
+> `apps/api/src/lib/fees.ts`, `ptd-storefront/lib/fees.ts`,
+> `ptd-storefront/lib/campaigns/fees.ts`, and the Stripe payment provider
+> (`packages/providers/payment-stripe-ptd`).
 
 ## Rules
 
@@ -45,24 +47,24 @@ fees.rate("marketplace", "store").label     // "9% LAUNCH-A-STORE FEE"
 
 ### Injecting rates from the environment
 
-The package never reads `process.env` itself — each app passes its own rates, so
-the API and storefront stay in lockstep despite different env-var names:
+The package never reads `process.env` itself — the caller hands the env in, so
+the engine stays environment-agnostic and testable. Use `createFeeEngineFromEnv`
+to skip the boilerplate and read PTD's standard var names (unset/blank vars fall
+back to the locked 3-6-9 defaults):
 
 ```ts
-// apps/api
-export const fees = createFeeEngine({
-  fundraiserBps: Number(process.env.PLATFORM_FEE_BPS_FUNDRAISER ?? 300),
-  partnerBps: Number(process.env.PLATFORM_FEE_BPS_PARTNER ?? 600),
-  storeBps: Number(process.env.PLATFORM_FEE_BPS_STORE ?? 900),
-})
+import { createFeeEngineFromEnv } from "@ptd/fees"
 
-// ptd-storefront
-export const fees = createFeeEngine({
-  fundraiserBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_FUNDRAISER ?? 300),
-  partnerBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_PARTNER ?? 600),
-  storeBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_STORE ?? 900),
-})
+// server (apps/api, payment provider) — reads PLATFORM_FEE_BPS_*
+export const fees = createFeeEngineFromEnv(process.env)
+
+// storefront (client-exposed) — reads NEXT_PUBLIC_PLATFORM_FEE_BPS_*
+export const fees = createFeeEngineFromEnv(process.env, { publicPrefix: true })
 ```
+
+Prefer this over hand-wiring `createFeeEngine({ partnerBps: Number(process.env…) })`
+in each consumer — it's the one place the var names live, so they can't drift.
+`createFeeEngine(config)` remains available for fully explicit control.
 
 ## Develop
 
