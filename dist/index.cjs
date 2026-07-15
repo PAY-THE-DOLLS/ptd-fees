@@ -28,6 +28,7 @@ __export(index_exports, {
   calculateDonorCoversFee: () => calculateDonorCoversFee,
   calculateMarketplaceFee: () => calculateMarketplaceFee,
   createFeeEngine: () => createFeeEngine,
+  createFeeEngineFromEnv: () => createFeeEngineFromEnv,
   fees: () => fees,
   formatMoney: () => formatMoney
 });
@@ -194,6 +195,24 @@ function describeRate(config, type, tier) {
   };
 }
 var fees = createFeeEngine();
+
+// src/env.ts
+var BPS_VARS = {
+  fundraiserBps: "PLATFORM_FEE_BPS_FUNDRAISER",
+  partnerBps: "PLATFORM_FEE_BPS_PARTNER",
+  storeBps: "PLATFORM_FEE_BPS_STORE"
+};
+function createFeeEngineFromEnv(env, opts = {}) {
+  const prefix = opts.publicPrefix ? "NEXT_PUBLIC_" : "";
+  const config = {};
+  for (const [key, name] of Object.entries(BPS_VARS)) {
+    const raw = env[`${prefix}${name}`];
+    if (raw !== void 0 && raw !== "") {
+      config[key] = Number(raw);
+    }
+  }
+  return createFeeEngine({ ...config, ...opts.overrides });
+}
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   DEFAULT_CONFIG,
@@ -204,6 +223,7 @@ var fees = createFeeEngine();
   calculateDonorCoversFee,
   calculateMarketplaceFee,
   createFeeEngine,
+  createFeeEngineFromEnv,
   fees,
   formatMoney
 });

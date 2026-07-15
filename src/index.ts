@@ -16,6 +16,8 @@
 
 export { createFeeEngine, fees, DEFAULT_CONFIG } from "./engine.js"
 export type { FeeEngine } from "./engine.js"
+export { createFeeEngineFromEnv } from "./env.js"
+export type { EnvLike, FromEnvOptions } from "./env.js"
 export { calculateMarketplaceFee } from "./marketplace.js"
 export { calculateDonorCoversFee } from "./donor-covers.js"
 export { assertCents, assertBps, applyBps, formatMoney, MoneyError } from "./money.js"

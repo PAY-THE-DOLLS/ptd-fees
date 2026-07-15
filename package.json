@@ -1,6 +1,6 @@
 {
   "name": "@ptd/fees",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PAY THE DØLLS™ 3-6-9 fee engine — the single source of truth for marketplace, launch-a-store, and donor-covers fundraiser math. All amounts in integer cents.",
   "license": "UNLICENSED",
   "private": true,
@@ -31,6 +31,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/bun": "^1.1.14",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2"
   }

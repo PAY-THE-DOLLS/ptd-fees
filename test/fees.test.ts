@@ -1,11 +1,11 @@
 import { describe, expect, test } from "bun:test"
 import {
   createFeeEngine,
+  createFeeEngineFromEnv,
   fees,
   calculateDonorCoversFee,
   DEFAULT_CONFIG,
   MoneyError,
-  type DonorCoversFee,
 } from "../src/index.js"
 
 describe("locked 3-6-9 ladder", () => {
@@ -110,7 +110,7 @@ describe("integer-cents guardrail", () => {
 
   test("zero gift is a clean no-op", () => {
     const r = fees.donorCovers(0, { coverFee: true })
-    expect(r).toMatchObject<Partial<DonorCoversFee>>({
+    expect(r).toMatchObject({
       recipientNet: 0,
       totalCharge: 0,
       platformFee: 0,
@@ -136,6 +136,47 @@ describe("display rates", () => {
     expect(fees.rate("marketplace", "partner").label).toBe("6% PARTNER FEE")
     expect(fees.rate("marketplace", "store").label).toBe("9% LAUNCH-A-STORE FEE")
     expect(fees.rate("fundraiser").description).toBe("donor covers it. you get 100%.")
+  })
+})
+
+describe("createFeeEngineFromEnv", () => {
+  test("reads bare server var names", () => {
+    const e = createFeeEngineFromEnv({
+      PLATFORM_FEE_BPS_PARTNER: "600",
+      PLATFORM_FEE_BPS_STORE: "900",
+      PLATFORM_FEE_BPS_FUNDRAISER: "300",
+    })
+    expect(e.marketplace(5000, "partner").platformFee).toBe(300)
+    expect(e.marketplace(5000, "store").platformFee).toBe(450)
+  })
+
+  test("reads NEXT_PUBLIC_-prefixed names when publicPrefix set", () => {
+    const env = {
+      NEXT_PUBLIC_PLATFORM_FEE_BPS_PARTNER: "0", // 0% promo
+      PLATFORM_FEE_BPS_PARTNER: "600", // bare name must be ignored
+    }
+    const e = createFeeEngineFromEnv(env, { publicPrefix: true })
+    expect(e.marketplace(5000, "partner").platformFee).toBe(0)
+  })
+
+  test("unset / blank vars fall back to locked 3-6-9 defaults", () => {
+    const e = createFeeEngineFromEnv({ PLATFORM_FEE_BPS_PARTNER: "" })
+    expect(e.config.partnerBps).toBe(DEFAULT_CONFIG.partnerBps)
+    expect(e.config.storeBps).toBe(DEFAULT_CONFIG.storeBps)
+    expect(e.config.fundraiserBps).toBe(DEFAULT_CONFIG.fundraiserBps)
+  })
+
+  test("explicit overrides win over env", () => {
+    const e = createFeeEngineFromEnv(
+      { PLATFORM_FEE_BPS_STORE: "900" },
+      { overrides: { storeBps: 1000 } },
+    )
+    expect(e.config.storeBps).toBe(1000)
+  })
+
+  test("empty env is entirely default", () => {
+    const e = createFeeEngineFromEnv({})
+    expect(e.config).toEqual(DEFAULT_CONFIG)
   })
 })
 
