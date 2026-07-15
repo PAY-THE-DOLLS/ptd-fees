@@ -55,16 +55,35 @@ back to the locked 3-6-9 defaults):
 ```ts
 import { createFeeEngineFromEnv } from "@ptd/fees"
 
-// server (apps/api, payment provider) — reads PLATFORM_FEE_BPS_*
+// server code (apps/api, the payment provider) — reads PLATFORM_FEE_BPS_*
 export const fees = createFeeEngineFromEnv(process.env)
-
-// storefront (client-exposed) — reads NEXT_PUBLIC_PLATFORM_FEE_BPS_*
-export const fees = createFeeEngineFromEnv(process.env, { publicPrefix: true })
 ```
 
 Prefer this over hand-wiring `createFeeEngine({ partnerBps: Number(process.env…) })`
-in each consumer — it's the one place the var names live, so they can't drift.
-`createFeeEngine(config)` remains available for fully explicit control.
+in each server consumer — it's the one place the var names live, so they can't
+drift. `createFeeEngine(config)` remains available for fully explicit control.
+
+### ⚠️ Next.js client components: use static access, not the helper
+
+The `{ publicPrefix: true }` option exists to read `NEXT_PUBLIC_`-prefixed names,
+but **do not use it in browser/client code**. Next.js only inlines
+_statically-referenced_ `process.env.NEXT_PUBLIC_*` members into the client
+bundle; the helper's dynamic key lookup is not inlined, so the client would
+silently fall back to the locked defaults and ignore any env override. In client
+components, read the vars statically:
+
+```ts
+import { createFeeEngine } from "@ptd/fees"
+
+export const fees = createFeeEngine({
+  fundraiserBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_FUNDRAISER || 300),
+  partnerBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_PARTNER || 600),
+  storeBps: Number(process.env.NEXT_PUBLIC_PLATFORM_FEE_BPS_STORE || 900),
+})
+```
+
+(`publicPrefix` is still fine on the server — e.g. an SSR route that wants to read
+the `NEXT_PUBLIC_` names from a real `process.env`.)
 
 ## Develop
 
